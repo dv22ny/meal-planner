@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NoCook">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>NoCook — Meijer Meal Planner</title>
+<style>
+  :root {
+    --green: #22c55e;
+    --green-dark: #16a34a;
+    --green-light: #dcfce7;
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --red: #ef4444;
+    --orange: #f97316;
+    --blue: #3b82f6;
+    --yellow: #eab308;
+    --meijer-red: #cc0000;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 20px; font-weight: 800; color: var(--green); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { background: none; border: none; color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.15s; }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--green); background: rgba(34,197,94,0.1); }
+
+  .page { display: none; max-width: 980px; margin: 0 auto; padding: 32px 24px; }
+  .page.active { display: block; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .card-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+
+  .onboard-hero { text-align: center; padding: 48px 24px 32px; }
+  .onboard-hero h1 { font-size: 48px; font-weight: 900; line-height: 1.1; margin-bottom: 12px; background: linear-gradient(135deg, var(--green), #86efac); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .onboard-hero p { color: var(--muted); font-size: 18px; max-width: 480px; margin: 0 auto; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 15px; outline: none; transition: border 0.15s; width: 100%; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--green); }
+  .form-group select option { background: var(--surface2); }
+
+  .btn { background: var(--green); color: #000; border: none; border-radius: 10px; padding: 14px 28px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { background: var(--green-dark); }
+  .btn-outline { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+  .btn-outline:hover { background: rgba(34,197,94,0.1); }
+  .btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 8px; }
+  .btn-block { width: 100%; justify-content: center; }
+  .btn-generate { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 17px; padding: 18px 32px; border-radius: 14px; box-shadow: 0 4px 20px rgba(34,197,94,0.35); }
+  .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(34,197,94,0.45); background: linear-gradient(135deg, #16a34a, #15803d); }
+
+  .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+  .stat-val { font-size: 28px; font-weight: 800; color: var(--green); }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .progress-bar-wrap { background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { background: var(--green); height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+  .progress-bar.warn { background: var(--orange); }
+  .progress-bar.over { background: var(--red); }
+
+  /* GENERATED PLAN */
+  .gen-plan { display: flex; flex-direction: column; gap: 16px; }
+  .meal-block { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .meal-block-header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+  .meal-block-icon { font-size: 26px; }
+  .meal-block-title { font-size: 16px; font-weight: 800; }
+  .meal-block-cals { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--orange); background: rgba(249,115,22,0.1); padding: 4px 12px; border-radius: 99px; }
+  .meal-item { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .meal-item:last-child { border-bottom: none; }
+  .meal-item-emoji { font-size: 32px; flex-shrink: 0; line-height: 1; }
+  .meal-item-body { flex: 1; }
+  .meal-item-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .meal-item-brand { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .meal-item-location { font-size: 12px; color: #60a5fa; font-weight: 600; background: rgba(59,130,246,0.1); padding: 2px 8px; border-radius: 6px; display: inline-block; margin-bottom: 6px; }
+  .macro-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mpill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+  .mpill-cal { background: rgba(249,115,22,0.15); color: #fb923c; }
+  .mpill-pro { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .mpill-carb { background: rgba(234,179,8,0.15); color: #facc15; }
+  .mpill-fat { background: rgba(168,85,247,0.15); color: #c084fc; }
+  .meal-item-prep { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+  .meal-item-price { font-size: 14px; font-weight: 700; color: var(--green); flex-shrink: 0; }
+
+  /* REGENERATE OPTIONS */
+  .swap-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.1s; }
+  .swap-btn:hover { color: var(--text); border-color: var(--green); }
+  .move-btn { border-color: rgba(59,130,246,0.3); color: #60a5fa; }
+  .move-btn:hover { border-color: var(--blue); background: rgba(59,130,246,0.1); color: #93c5fd; }
+
+  /* GROCERY */
+  .grocery-aisle { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
+  .aisle-header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); }
+  .aisle-icon { font-size: 20px; }
+  .aisle-name { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .aisle-num { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--surface2); padding: 2px 8px; border-radius: 99px; }
+  .g-item { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .g-item:last-child { border-bottom: none; }
+  .g-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; appearance: none; background: transparent; transition: all 0.1s; }
+  .g-check:checked { background: var(--green); border-color: var(--green); background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 8l4 4 6-6' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 14px; background-position: center; background-repeat: no-repeat; }
+  .g-emoji { font-size: 20px; flex-shrink: 0; }
+  .g-info { flex: 1; }
+  .g-name { font-size: 14px; font-weight: 600; }
+  .g-name.checked { text-decoration: line-through; color: var(--muted); }
+  .g-brand { font-size: 12px; color: var(--muted); }
+  .g-price { font-size: 14px; font-weight: 700; color: var(--green); }
+
+  /* PROGRESS */
+  .weight-entry { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface2); border-radius: 8px; margin-bottom: 6px; }
+  .weight-date { font-size: 12px; color: var(--muted); width: 90px; }
+  .weight-val { font-size: 16px; font-weight: 700; }
+  .weight-delta { font-size: 12px; font-weight: 700; margin-left: auto; }
+  .weight-delta.loss { color: var(--green); }
+  .weight-delta.gain { color: var(--red); }
+
+  .tip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tip-card { background: var(--surface2); border-radius: 10px; padding: 14px; }
+  .tip-icon { font-size: 22px; margin-bottom: 6px; }
+  .tip-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .tip-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; margin-bottom: 16px; }
+  .alert-green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #4ade80; }
+  .alert-orange { background: rgba(249,115,22,0.1); border: 1px solid rgba(249,115,22,0.3); color: #fb923c; }
+  .alert-red { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; }
+
+  .hidden { display: none !important; }
+  .text-muted { color: var(--muted); }
+  .text-sm { font-size: 13px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .flex { display: flex; }
+  .gap-8 { gap: 8px; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+
+  .meijer-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(204,0,0,0.12); border: 1px solid rgba(204,0,0,0.3); border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: #f87171; }
+
+  .total-cost-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .total-cost-label { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .total-cost-val { font-size: 32px; font-weight: 900; color: var(--green); }
+  .total-cost-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* BOTTOM NAV (mobile) */
+  .bottom-nav { display: none; }
+
+  /* INSTALL BANNER */
+  #install-banner { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 14px 20px; z-index: 200; align-items: center; gap: 12px; box-shadow: 0 -4px 24px rgba(0,0,0,0.4); }
+  #install-banner.show { display: flex; }
+  .install-icon { font-size: 32px; flex-shrink: 0; }
+  .install-text { flex: 1; }
+  .install-text strong { font-size: 14px; display: block; }
+  .install-text span { font-size: 12px; color: var(--muted); }
+  .install-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px; }
+
+  @media (max-width: 640px) {
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .tip-grid { grid-template-columns: 1fr; }
+    .onboard-hero h1 { font-size: 32px; }
+    .onboard-hero { padding: 24px 16px 20px; }
+    .nav-tabs { display: none; }
+    .page { padding: 16px 16px 90px; }  /* room for bottom nav */
+    .bottom-nav {
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 8px 0; padding-bottom: max(8px, env(safe-area-inset-bottom));
+      z-index: 100; justify-content: space-around;
+    }
+    .bn-tab { display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      padding: 6px 16px; border-radius: 10px; font-size: 11px; font-weight: 600;
+      transition: color 0.15s; min-width: 60px; }
+    .bn-tab .bn-icon { font-size: 22px; line-height: 1; }
+    .bn-tab.active { color: var(--green); }
+    .btn-generate { font-size: 15px; padding: 14px 20px; }
+    .meal-item { padding: 12px 14px; }
+    .meal-block-header { padding: 12px 14px; }
+    .card { padding: 16px; }
+    #install-banner.show { bottom: 68px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">No<span>Cook</span> <span style="font-size:13px;font-weight:600;color:var(--muted);margin-left:6px">@ Meijer</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('setup')">Setup</button>
+    <button class="nav-tab" onclick="showPage('plan')">Meal Plan</button>
+    <button class="nav-tab" onclick="showPage('grocery')">Grocery List</button>
+    <button class="nav-tab" onclick="showPage('progress')">Progress</button>
+  </div>
+</nav>
+
+<!-- Mobile bottom nav -->
+<nav class="bottom-nav">
+  <button class="bn-tab active" id="bn-setup" onclick="showPage('setup')">
+    <span class="bn-icon">⚙️</span>Setup
+  </button>
+  <button class="bn-tab" id="bn-plan" onclick="showPage('plan')">
+    <span class="bn-icon">🥗</span>Plan
+  </button>
+  <button class="bn-tab" id="bn-grocery" onclick="showPage('grocery')">
+    <span class="bn-icon">🛒</span>Grocery
+  </button>
+  <button class="bn-tab" id="bn-progress" onclick="showPage('progress')">
+    <span class="bn-icon">📉</span>Progress
+  </button>
+</nav>
+
+<!-- Install banner (shown when PWA is installable) -->
+<div id="install-banner">
+  <div class="install-icon">📲</div>
+  <div class="install-text">
+    <strong>Add NoCook to your home screen</strong>
+    <span>Works offline · No App Store needed</span>
+  </div>
+  <button class="btn btn-sm" id="install-btn" style="flex-shrink:0">Install</button>
+  <button class="install-close" onclick="dismissInstall()">×</button>
+</div>
+
+<!-- ═══════════════════════════════ SETUP ═══════════════════════════════ -->
+<div id="page-setup" class="page active">
+  <div class="onboard-hero">
+    <h1>Your Meijer<br>meal plan, built.</h1>
+    <p>Tell us your goal — we'll pick exact foods to buy at Meijer, no cooking, no guesswork.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Your Goal</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Current Weight (lbs)</label>
+        <input type="number" id="currentWeight" placeholder="e.g. 206" min="80" max="500">
+      </div>
+      <div class="form-group">
+        <label>Goal Weight (lbs)</label>
+        <input type="number" id="goalWeight" placeholder="e.g. 185" min="80" max="500">
+      </div>
+      <div class="form-group">
+        <label>Height</label>
+        <div style="display:flex;gap:8px">
+          <select id="height-ft" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 10px;color:var(--text);font-size:15px;outline:none;flex:1">
+            <option value="">ft</option>
+            <option value="4">4 ft</option>
+            <option value="5">5 ft</option>
+            <option value="6">6 ft</option>
+            <option value="7">7 ft</option>
+          </select>
+          <select id="height-in" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 10px;color:var(--text);font-size:15px;outline:none;flex:1">
+            <option value="">in</option>
+            <option value="0">0"</option><option value="1">1"</option><option value="2">2"</option>
+            <option value="3">3"</option><option value="4">4"</option><option value="5">5"</option>
+            <option value="6">6"</option><option value="7">7"</option><option value="8">8"</option>
+            <option value="9">9"</option><option value="10">10"</option><option value="11">11"</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="age" placeholder="e.g. 20" min="16" max="90">
+      </div>
+      <div class="form-group">
+        <label>Biological Sex</label>
+        <select id="sex">
+          <option value="">Select...</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Activity Level</label>
+        <select id="activity">
+          <option value="1.2">Mostly sedentary (desk job, no gym)</option>
+          <option value="1.375">Light (1–2 workouts/week)</option>
+          <option value="1.55">Moderate (3–5 workouts/week)</option>
+          <option value="1.725">Very active (hard training daily)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group mt-16">
+      <label>Diet preference</label>
+      <select id="diet-pref">
+        <option value="any">No preference — just hit my calories</option>
+        <option value="high-protein">High protein (muscle / satiety focus)</option>
+        <option value="low-carb">Low carb / keto-friendly</option>
+        <option value="vegetarian">Vegetarian (no meat)</option>
+      </select>
+    </div>
+    <div class="mt-16">
+      <button class="btn btn-block" onclick="saveSetup()">Calculate My Plan →</button>
+    </div>
+  </div>
+
+  <div id="setup-result" class="hidden">
+    <div class="stats-strip">
+      <div class="stat-card"><div class="stat-val" id="res-tdee">—</div><div class="stat-lbl">Maintenance Cals</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-target">—</div><div class="stat-lbl">Your Daily Target</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-deficit">—</div><div class="stat-lbl">Daily Deficit</div></div>
+      <div class="stat-card"><div class="stat-val" id="res-weeks">—</div><div class="stat-lbl">Est. Weeks to Goal</div></div>
+    </div>
+    <div class="alert alert-green" id="setup-alert"></div>
+    <div class="card">
+      <div class="card-title">How it works</div>
+      <div class="tip-grid">
+        <div class="tip-card"><div class="tip-icon">🛒</div><div class="tip-title">Meijer items only</div><div class="tip-text">Every food is something you can walk in and grab at Meijer — with the exact aisle location in your grocery list.</div></div>
+        <div class="tip-card"><div class="tip-icon">🤖</div><div class="tip-title">Auto-generated daily plan</div><div class="tip-text">Hit "Generate My Plan" and we pick breakfast, lunch, dinner, and snacks that land on your calorie target.</div></div>
+        <div class="tip-card"><div class="tip-icon">♻️</div><div class="tip-title">Regenerate any meal</div><div class="tip-text">Don't like something? Swap it with one tap and the totals update instantly.</div></div>
+        <div class="tip-card"><div class="tip-icon">📋</div><div class="tip-title">Print-ready grocery list</div><div class="tip-text">Your list is sorted by Meijer aisle so you can fly through the store without backtracking.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ MEAL PLAN ═══════════════════════════════ -->
+<div id="page-plan" class="page">
+  <div class="flex items-center justify-between" style="margin-bottom:20px;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 style="font-size:22px;font-weight:800">Today's Meal Plan</h2>
+      <div class="text-muted text-sm mt-8" id="plan-date"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="meijer-badge">🏪 Meijer</span>
+      <button class="btn btn-sm btn-outline" onclick="clearPlan()">Clear</button>
+      <button class="btn btn-generate" onclick="generatePlan()">✨ Generate My Plan</button>
+    </div>
+  </div>
+
+  <div id="no-profile-warn" class="alert alert-orange hidden">Please complete Setup first so we know your calorie target.</div>
+
+  <!-- Macro strip -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div style="display:flex;align-items:baseline;gap:4px;justify-content:center">
+        <div class="stat-val" id="strip-cals">0</div>
+        <div style="font-size:14px;color:var(--muted);font-weight:600">/ <span id="strip-target">—</span></div>
+      </div>
+      <div class="stat-lbl">Calories</div>
+      <div class="progress-bar-wrap mt-8"><div class="progress-bar" id="bar-cal" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;align-items:baseline;gap:4px;justify-content:center">
+        <div class="stat-val" id="strip-protein" style="color:var(--blue)">0g</div>
+        <div style="font-size:14px;color:var(--muted);font-weight:600">/ <span id="strip-pro-target">—</span></div>
+      </div>
+      <div class="stat-lbl">Protein</div>
+      <div class="progress-bar-wrap mt-8"><div class="progress-bar" id="bar-pro" style="width:0%;background:var(--blue)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;align-items:baseline;gap:4px;justify-content:center">
+        <div class="stat-val" id="strip-carbs" style="color:var(--yellow)">0g</div>
+        <div style="font-size:14px;color:var(--muted);font-weight:600">/ <span id="strip-carb-target">—</span></div>
+      </div>
+      <div class="stat-lbl">Carbs</div>
+      <div class="progress-bar-wrap mt-8"><div class="progress-bar" id="bar-carb" style="width:0%;background:var(--yellow)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div style="display:flex;align-items:baseline;gap:4px;justify-content:center">
+        <div class="stat-val" id="strip-fat" style="color:#a855f7">0g</div>
+        <div style="font-size:14px;color:var(--muted);font-weight:600">/ <span id="strip-fat-target">—</span></div>
+      </div>
+      <div class="stat-lbl">Fat</div>
+      <div class="progress-bar-wrap mt-8"><div class="progress-bar" id="bar-fat" style="width:0%;background:#a855f7"></div></div>
+    </div>
+  </div>
+
+  <div id="calorie-alert"></div>
+  <div id="gen-plan-container">
+    <div class="card" style="text-align:center;padding:48px 24px">
+      <div style="font-size:48px;margin-bottom:12px">🛒</div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:8px">No plan yet</div>
+      <div class="text-muted text-sm" style="margin-bottom:24px">Hit the button above and we'll build your full day of meals from Meijer.</div>
+      <button class="btn btn-generate" onclick="generatePlan()">✨ Generate My Plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ GROCERY ═══════════════════════════════ -->
+<div id="page-grocery" class="page">
+  <div class="flex items-center justify-between" style="margin-bottom:20px">
+    <h2 style="font-size:22px;font-weight:800">Meijer Grocery List</h2>
+    <button class="btn btn-sm" onclick="window.print()">🖨 Print</button>
+  </div>
+  <div id="no-grocery" class="alert alert-orange">Generate a Meal Plan first — your grocery list will appear here, sorted by Meijer aisle.</div>
+  <div id="grocery-container"></div>
+</div>
+
+<!-- ═══════════════════════════════ PROGRESS ═══════════════════════════════ -->
+<div id="page-progress" class="page">
+  <h2 style="font-size:22px;font-weight:800;margin-bottom:20px">Progress</h2>
+  <div class="stats-strip">
+    <div class="stat-card"><div class="stat-val" id="prog-current">—</div><div class="stat-lbl">Current Weight</div></div>
+    <div class="stat-card"><div class="stat-val" id="prog-goal">—</div><div class="stat-lbl">Goal Weight</div></div>
+    <div class="stat-card"><div class="stat-val" id="prog-lost">—</div><div class="stat-lbl">lbs to Goal</div></div>
+    <div class="stat-card"><div class="stat-val" id="prog-days">—</div><div class="stat-lbl">Days on Plan</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Log Today's Weight</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <input type="number" id="log-weight" placeholder="e.g. 204.5" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:15px;outline:none;flex:1">
+      <button class="btn" onclick="logWeight()">Log It</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Weight History</div>
+    <div id="weight-log"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">No-Cook Weight Loss Tips</div>
+    <div class="tip-grid">
+      <div class="tip-card"><div class="tip-icon">💧</div><div class="tip-title">Hydrate first</div><div class="tip-text">Drink 16 oz water before every meal — reduces hunger and costs zero calories.</div></div>
+      <div class="tip-card"><div class="tip-icon">🥚</div><div class="tip-title">Prioritize protein</div><div class="tip-text">Protein keeps you full longer. Aim for at least 0.7g per lb of your goal body weight daily.</div></div>
+      <div class="tip-card"><div class="tip-icon">⏰</div><div class="tip-title">Eat in a window</div><div class="tip-text">Try to eat within a 10-hour window (e.g. 8am–6pm) to naturally reduce intake.</div></div>
+      <div class="tip-card"><div class="tip-icon">🚶</div><div class="tip-title">Walk after meals</div><div class="tip-text">A 10-min walk after eating reduces blood sugar spikes and burns 50–100 extra calories.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════ MEIJER FOOD DB ═══════════════════════════════
+// Fields: id, name, brand, emoji, meal (breakfast/lunch/dinner/snack),
+//         cal, pro(g), carb(g), fat(g), price($), prep, aisle, tags[]
+const FOODS = [
+
+  // ─── BREAKFAST ───────────────────────────────────────────────────────────────
+  { id:1,  name:"RXBAR Chocolate Sea Salt", brand:"RXBAR", emoji:"🍫", meal:"breakfast",
+    cal:210, pro:12, carb:24, fat:9, price:2.49, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","high-protein","portable","sweet"] },
+
+  { id:2,  name:"RXBAR Peanut Butter", brand:"RXBAR", emoji:"🥜", meal:"breakfast",
+    cal:210, pro:12, carb:22, fat:10, price:2.49, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","high-protein","portable"] },
+
+  { id:3,  name:"Chobani Plain Greek Yogurt (5.3oz)", brand:"Chobani", emoji:"🥛", meal:"breakfast",
+    cal:90, pro:15, carb:7, fat:0, price:1.39, prep:"Ready to eat (peel lid)",
+    aisle:"Dairy Aisle — Yogurt Section", tags:["no-cook","high-protein","refrigerated"] },
+
+  { id:4,  name:"Chobani Strawberry Greek Yogurt (5.3oz)", brand:"Chobani", emoji:"🍓", meal:"breakfast",
+    cal:130, pro:11, carb:18, fat:0, price:1.39, prep:"Ready to eat (peel lid)",
+    aisle:"Dairy Aisle — Yogurt Section", tags:["no-cook","high-protein","refrigerated","sweet"] },
+
+  { id:5,  name:"Premier Protein Shake Chocolate (11.5oz)", brand:"Premier Protein", emoji:"🍫", meal:"breakfast",
+    cal:160, pro:30, carb:5, fat:3, price:2.49, prep:"Ready to drink (shake before opening)",
+    aisle:"Health & Nutrition Aisle", tags:["no-cook","high-protein","portable","low-carb"] },
+
+  { id:6,  name:"Premier Protein Shake Vanilla (11.5oz)", brand:"Premier Protein", emoji:"🍦", meal:"breakfast",
+    cal:160, pro:30, carb:5, fat:3, price:2.49, prep:"Ready to drink",
+    aisle:"Health & Nutrition Aisle", tags:["no-cook","high-protein","portable","low-carb"] },
+
+  { id:7,  name:"Kind Bar Dark Chocolate Nuts & Sea Salt", brand:"Kind", emoji:"🍫", meal:"breakfast",
+    cal:200, pro:6, carb:16, fat:15, price:1.89, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","portable","low-carb","sweet"] },
+
+  { id:8,  name:"Nature Valley Protein Bar Peanut Butter Dark Choc", brand:"Nature Valley", emoji:"🥜", meal:"breakfast",
+    cal:190, pro:10, carb:19, fat:7, price:1.29, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","portable","high-protein"] },
+
+  { id:9,  name:"Quaker Overnight Oats Cup — Blueberry", brand:"Quaker", emoji:"🫐", meal:"breakfast",
+    cal:270, pro:8, carb:50, fat:5, price:2.19, prep:"Add cold water or milk, refrigerate overnight — or just eat as-is",
+    aisle:"Cereal & Breakfast Aisle", tags:["no-cook","filling","vegetarian"] },
+
+  { id:10, name:"Meijer Brand Greek Yogurt Plain (32oz)", brand:"Meijer", emoji:"🥛", meal:"breakfast",
+    cal:100, pro:17, carb:8, fat:0, price:3.49, prep:"Scoop and eat",
+    aisle:"Dairy Aisle — Yogurt Section", tags:["no-cook","high-protein","refrigerated","value"] },
+
+  { id:11, name:"Kodiak Cakes Power Cup — Chocolate Fudge (microwave)", brand:"Kodiak Cakes", emoji:"🍰", meal:"breakfast",
+    cal:260, pro:14, carb:36, fat:7, price:2.29, prep:"Microwave 60–90 sec with water",
+    aisle:"Cereal & Breakfast Aisle", tags:["microwave","high-protein","sweet"] },
+
+  { id:12, name:"Fairlife Core Power Elite Protein Shake (42g protein)", brand:"Fairlife", emoji:"🥤", meal:"breakfast",
+    cal:230, pro:42, carb:7, fat:5, price:3.29, prep:"Ready to drink",
+    aisle:"Health & Nutrition Aisle", tags:["no-cook","high-protein","portable","low-carb"] },
+
+  { id:13, name:"Kashi Go Crunch Cereal + Meijer 2% Milk (1 cup cereal + 1 cup milk)", brand:"Kashi / Meijer", emoji:"🥣", meal:"breakfast",
+    cal:300, pro:14, carb:48, fat:6, price:2.10, prep:"Pour and eat",
+    aisle:"Cereal Aisle + Dairy Aisle", tags:["no-cook","high-protein","vegetarian"] },
+
+  { id:14, name:"Clif Bar Crunchy Peanut Butter", brand:"Clif", emoji:"🥜", meal:"breakfast",
+    cal:240, pro:11, carb:43, fat:6, price:1.79, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","portable","filling"] },
+
+  { id:15, name:"Yoplait Oui French Style Yogurt — Vanilla (5oz jar)", brand:"Yoplait", emoji:"🍶", meal:"breakfast",
+    cal:140, pro:5, carb:21, fat:4, price:1.79, prep:"Eat straight from jar",
+    aisle:"Dairy Aisle — Yogurt Section", tags:["no-cook","refrigerated","sweet","vegetarian"] },
+
+  // ─── LUNCH ───────────────────────────────────────────────────────────────────
+  { id:20, name:"Healthy Choice Simply Steamers Chicken & Vegetables", brand:"Healthy Choice", emoji:"🍗", meal:"lunch",
+    cal:200, pro:17, carb:26, fat:3, price:3.49, prep:"Microwave 4–5 min (bag goes straight in)",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","low-cal","warm"] },
+
+  { id:21, name:"Lean Cuisine Protein Kick Chicken Carbonara", brand:"Lean Cuisine", emoji:"🍝", meal:"lunch",
+    cal:300, pro:21, carb:39, fat:6, price:3.99, prep:"Microwave 3–4 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","warm"] },
+
+  { id:22, name:"Amy's Organic Lentil Vegetable Soup (can)", brand:"Amy's", emoji:"🍲", meal:"lunch",
+    cal:140, pro:8, carb:24, fat:2, price:3.29, prep:"Microwave in bowl 2 min or eat cold",
+    aisle:"Canned Goods Aisle — Soup Section", tags:["microwave","vegetarian","vegan","high-fiber"] },
+
+  { id:23, name:"Campbell's Chunky Chicken Noodle Soup (can)", brand:"Campbell's", emoji:"🍜", meal:"lunch",
+    cal:140, pro:10, carb:18, fat:3, price:1.99, prep:"Microwave in bowl 90 sec",
+    aisle:"Canned Goods Aisle — Soup Section", tags:["microwave","warm","value"] },
+
+  { id:24, name:"StarKist Tuna Creations Lemon Pepper Pouch", brand:"StarKist", emoji:"🐟", meal:"lunch",
+    cal:70,  pro:16, carb:0,  fat:1, price:1.49, prep:"Tear open and eat straight from pouch",
+    aisle:"Canned Goods Aisle — Tuna Section", tags:["no-cook","high-protein","portable","low-carb","keto"] },
+
+  { id:25, name:"Sabra Hummus Singles + Pretzels (2-pack)", brand:"Sabra", emoji:"🫘", meal:"lunch",
+    cal:270, pro:6,  carb:36, fat:10, price:2.49, prep:"Dip and eat",
+    aisle:"Deli / Refrigerated Snack Section", tags:["no-cook","portable","vegetarian"] },
+
+  { id:26, name:"Meijer Brand Chicken Caesar Salad Kit", brand:"Meijer", emoji:"🥗", meal:"lunch",
+    cal:290, pro:22, carb:20, fat:13, price:3.99, prep:"Toss bag contents together",
+    aisle:"Produce Aisle — Salad Kits", tags:["no-cook","high-protein","fresh","value"] },
+
+  { id:27, name:"Progresso High Fiber Chicken Tuscany Soup (can)", brand:"Progresso", emoji:"🫕", meal:"lunch",
+    cal:120, pro:9,  carb:18, fat:2, price:1.89, prep:"Microwave in bowl 2 min",
+    aisle:"Canned Goods Aisle — Soup Section", tags:["microwave","high-fiber","warm","low-cal"] },
+
+  { id:28, name:"Sargento Balanced Breaks Cheese, Meat & Crackers", brand:"Sargento", emoji:"🧀", meal:"lunch",
+    cal:200, pro:9,  carb:14, fat:12, price:1.99, prep:"Ready to eat",
+    aisle:"Deli / Cheese Aisle", tags:["no-cook","portable","low-carb","keto"] },
+
+  { id:29, name:"Good Food Made Simple Organic Breakfast Burrito (frozen)", brand:"Good Food Made Simple", emoji:"🌯", meal:"lunch",
+    cal:290, pro:12, carb:42, fat:8, price:3.79, prep:"Microwave 2–3 min",
+    aisle:"Frozen Foods — Frozen Burritos", tags:["microwave","warm","vegetarian"] },
+
+  { id:30, name:"Banza Chickpea Mac & Cheese Cup", brand:"Banza", emoji:"🧀", meal:"lunch",
+    cal:300, pro:14, carb:42, fat:8, price:3.99, prep:"Microwave 3 min with water",
+    aisle:"Pasta Aisle", tags:["microwave","high-protein","vegetarian"] },
+
+  { id:31, name:"Meijer Fresh Deli Turkey Wrap (pre-made)", brand:"Meijer Deli", emoji:"🌯", meal:"lunch",
+    cal:380, pro:24, carb:40, fat:11, price:4.99, prep:"Ready to eat",
+    aisle:"Deli Counter", tags:["no-cook","high-protein","fresh","portable"] },
+
+  { id:32, name:"Wholly Guacamole Mini Cups + Meijer Tortilla Chips", brand:"Wholly / Meijer", emoji:"🥑", meal:"lunch",
+    cal:250, pro:3,  carb:28, fat:14, price:2.49, prep:"Open and dip",
+    aisle:"Snack Aisle + Refrigerated Dips", tags:["no-cook","vegetarian","vegan"] },
+
+  // ─── DINNER ──────────────────────────────────────────────────────────────────
+  { id:40, name:"Healthy Choice Power Bowl Greek-Style Chicken", brand:"Healthy Choice", emoji:"🥙", meal:"dinner",
+    cal:380, pro:27, carb:44, fat:10, price:4.99, prep:"Microwave 3.5 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","warm"] },
+
+  { id:41, name:"Bird's Eye Protein Bowl Chicken Fried Rice", brand:"Bird's Eye", emoji:"🍳", meal:"dinner",
+    cal:340, pro:20, carb:40, fat:9,  price:4.49, prep:"Microwave 4 min (bag goes in as-is)",
+    aisle:"Frozen Foods — Frozen Vegetables / Meals", tags:["microwave","high-protein","warm"] },
+
+  { id:42, name:"Stouffer's Fit Kitchen Cali Chicken Bowl", brand:"Stouffer's", emoji:"🍗", meal:"dinner",
+    cal:370, pro:30, carb:38, fat:9,  price:4.99, prep:"Microwave 4–5 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","warm"] },
+
+  { id:43, name:"Amy's Cheese Enchilada Bowl", brand:"Amy's", emoji:"🌮", meal:"dinner",
+    cal:330, pro:11, carb:46, fat:12, price:5.49, prep:"Microwave 4 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","vegetarian","warm"] },
+
+  { id:44, name:"Evol Chicken & Cilantro Lime Rice Burrito", brand:"Evol", emoji:"🌯", meal:"dinner",
+    cal:350, pro:16, carb:52, fat:9,  price:3.99, prep:"Microwave 2–3 min",
+    aisle:"Frozen Foods — Frozen Burritos", tags:["microwave","warm"] },
+
+  { id:45, name:"Seeds of Change Brown Rice & Quinoa Pouch + StarKist Tuna", brand:"Seeds of Change / StarKist", emoji:"🌾", meal:"dinner",
+    cal:310, pro:23, carb:46, fat:4,  price:3.49, prep:"Microwave rice pouch 90 sec, mix with tuna pouch",
+    aisle:"Rice Aisle + Canned Goods", tags:["microwave","high-protein","low-fat","warm"] },
+
+  { id:46, name:"Lean Cuisine Origins Butternut Squash Ravioli", brand:"Lean Cuisine", emoji:"🍝", meal:"dinner",
+    cal:290, pro:11, carb:48, fat:7,  price:3.99, prep:"Microwave 4 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","vegetarian","warm"] },
+
+  { id:47, name:"Meijer Brand Frozen Meal Rotisserie Chicken Bowl", brand:"Meijer", emoji:"🍗", meal:"dinner",
+    cal:330, pro:25, carb:36, fat:8,  price:3.29, prep:"Microwave 4 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","warm","value"] },
+
+  { id:48, name:"Campbell's Well Yes! Sipping Soup Tomato Basil (can) + Meijer Whole Grain Crackers", brand:"Campbell's / Meijer", emoji:"🍅", meal:"dinner",
+    cal:210, pro:5,  carb:38, fat:4,  price:2.99, prep:"Microwave soup 90 sec, eat with crackers",
+    aisle:"Soup Aisle + Cracker Aisle", tags:["microwave","vegetarian","warm","low-cal"] },
+
+  { id:49, name:"Healthy Choice Simply Steamers Beef & Broccoli", brand:"Healthy Choice", emoji:"🥦", meal:"dinner",
+    cal:240, pro:18, carb:30, fat:5,  price:3.49, prep:"Microwave 4–5 min",
+    aisle:"Frozen Foods — Frozen Meals", tags:["microwave","high-protein","low-cal","warm"] },
+
+  { id:50, name:"Trader Joe's Indian Simmer Sauce + Canned Chickpeas (no TJ — use Meijer brand equivalents)", brand:"Meijer", emoji:"🍛", meal:"dinner",
+    cal:310, pro:13, carb:50, fat:7,  price:3.79, prep:"Mix canned chickpeas + jarred curry sauce, microwave 3 min",
+    aisle:"International Foods Aisle + Canned Beans", tags:["microwave","vegetarian","vegan","warm"] },
+
+  // ─── SNACKS ──────────────────────────────────────────────────────────────────
+  { id:60, name:"Apple (medium)", brand:"Produce", emoji:"🍎", meal:"snack",
+    cal:95,  pro:0,  carb:25, fat:0,  price:0.79, prep:"Ready to eat",
+    aisle:"Produce Section", tags:["no-cook","fresh","vegan","low-cal"] },
+
+  { id:61, name:"Banana (medium)", brand:"Produce", emoji:"🍌", meal:"snack",
+    cal:105, pro:1,  carb:27, fat:0,  price:0.29, prep:"Peel and eat",
+    aisle:"Produce Section", tags:["no-cook","fresh","vegan","portable","low-cal"] },
+
+  { id:62, name:"Meijer Brand Unsalted Almonds (1 oz)", brand:"Meijer", emoji:"🌰", meal:"snack",
+    cal:160, pro:6,  carb:6,  fat:14, price:0.69, prep:"Ready to eat",
+    aisle:"Nuts & Snacks Aisle", tags:["no-cook","portable","low-carb","keto","value"] },
+
+  { id:63, name:"String Cheese Stick (1 stick, Meijer brand)", brand:"Meijer", emoji:"🧀", meal:"snack",
+    cal:80,  pro:7,  carb:0,  fat:6,  price:0.49, prep:"Peel and eat",
+    aisle:"Dairy Aisle — Cheese Section", tags:["no-cook","high-protein","low-carb","keto","portable","value"] },
+
+  { id:64, name:"Oikos Pro Greek Yogurt Vanilla (5.3oz)", brand:"Oikos", emoji:"🍶", meal:"snack",
+    cal:130, pro:20, carb:6,  fat:0,  price:1.99, prep:"Ready to eat",
+    aisle:"Dairy Aisle — Yogurt Section", tags:["no-cook","high-protein","refrigerated","low-carb"] },
+
+  { id:65, name:"Boom Chicka Pop Sea Salt Popcorn (1 cup)", brand:"Angie's", emoji:"🍿", meal:"snack",
+    cal:35,  pro:1,  carb:7,  fat:0,  price:0.39, prep:"Ready to eat",
+    aisle:"Snack Aisle", tags:["no-cook","low-cal","vegan","portable"] },
+
+  { id:66, name:"Meijer Baby Carrots (3oz snack bag)", brand:"Meijer", emoji:"🥕", meal:"snack",
+    cal:35,  pro:1,  carb:8,  fat:0,  price:0.59, prep:"Ready to eat",
+    aisle:"Produce Section", tags:["no-cook","low-cal","fresh","vegan","value"] },
+
+  { id:67, name:"Kind Mini Bar Variety (1 mini bar)", brand:"Kind", emoji:"🍫", meal:"snack",
+    cal:100, pro:3,  carb:9,  fat:7,  price:0.79, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","portable","sweet","low-carb"] },
+
+  { id:68, name:"Fairlife Nutrition Plan Chocolate Shake (11.5oz)", brand:"Fairlife", emoji:"🥤", meal:"snack",
+    cal:150, pro:30, carb:4,  fat:2,  price:2.49, prep:"Ready to drink",
+    aisle:"Health & Nutrition Aisle", tags:["no-cook","high-protein","portable","low-carb"] },
+
+  { id:69, name:"Meijer Mixed Nuts (1 oz)", brand:"Meijer", emoji:"🥜", meal:"snack",
+    cal:170, pro:5,  carb:7,  fat:15, price:0.79, prep:"Ready to eat",
+    aisle:"Nuts & Snacks Aisle", tags:["no-cook","portable","low-carb","keto","value"] },
+
+  { id:70, name:"Grapes — Red (1 cup)", brand:"Produce", emoji:"🍇", meal:"snack",
+    cal:104, pro:1,  carb:27, fat:0,  price:0.99, prep:"Rinse and eat",
+    aisle:"Produce Section", tags:["no-cook","fresh","vegan","sweet"] },
+
+  { id:71, name:"Meijer Hard Boiled Eggs (2-pack, refrigerated)", brand:"Meijer", emoji:"🥚", meal:"snack",
+    cal:140, pro:12, carb:1,  fat:10, price:1.29, prep:"Peel and eat",
+    aisle:"Dairy Aisle — Egg Section", tags:["no-cook","high-protein","low-carb","keto","refrigerated","value"] },
+
+  { id:72, name:"Quest Protein Bar Chocolate Chip Cookie Dough", brand:"Quest", emoji:"🍪", meal:"snack",
+    cal:190, pro:21, carb:22, fat:8,  price:2.29, prep:"Ready to eat",
+    aisle:"Granola Bar / Snack Bar Aisle", tags:["no-cook","high-protein","portable","sweet"] },
+
+  { id:73, name:"Celery Sticks + Meijer Peanut Butter (2 tbsp)", brand:"Meijer", emoji:"🥬", meal:"snack",
+    cal:175, pro:7,  carb:12, fat:12, price:0.99, prep:"Spread and eat",
+    aisle:"Produce + Peanut Butter Aisle", tags:["no-cook","low-carb","portable","value"] },
+];
+
+// ═══════════════════════════════ STATE ═══════════════════════════════
+let state = JSON.parse(localStorage.getItem("nocook_v2") || "null") || {
+  profile: null,
+  plan: [],          // array of food objects for today
+  weights: [],
+  checkedGrocery: {}
+};
+function save() { localStorage.setItem("nocook_v2", JSON.stringify(state)); }
+
+// ═══════════════════════════════ NAV ═══════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.bn-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  // top nav
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().replace(/\s/g,'').includes(id === 'plan' ? 'meal' : id === 'grocery' ? 'groc' : id))
+      t.classList.add('active');
+  });
+  // bottom nav
+  const bn = document.getElementById('bn-' + id);
+  if (bn) bn.classList.add('active');
+  if (id === 'plan') renderPlan();
+  if (id === 'grocery') renderGrocery();
+  if (id === 'progress') renderProgress();
+}
+
+// ═══════════════════════════════ SETUP ═══════════════════════════════
+function calcBMR(weight, height, age, sex) {
+  const kg = weight * 0.453592, cm = height * 2.54;
+  return sex === 'male' ? 10*kg + 6.25*cm - 5*age + 5 : 10*kg + 6.25*cm - 5*age - 161;
+}
+function saveSetup() {
+  const cw  = +document.getElementById('currentWeight').value;
+  const gw  = +document.getElementById('goalWeight').value;
+  const ft  = document.getElementById('height-ft').value;
+  const ins = document.getElementById('height-in').value;
+  const h   = (ft !== '' && ins !== '') ? +ft * 12 + +ins : 0;
+  const age = +document.getElementById('age').value;
+  const sex = document.getElementById('sex').value;
+  const act = +document.getElementById('activity').value;
+  const diet = document.getElementById('diet-pref').value;
+
+  if (!cw || !gw || !h || !age || !sex) { alert("Please fill in all fields!"); return; }
+  if (gw >= cw) { alert("Goal weight should be less than your current weight."); return; }
+
+  const bmr  = calcBMR(cw, h, age, sex);
+  const tdee = Math.round(bmr * act);
+  const deficit = 500;
+  const target = Math.max(tdee - deficit, 1200);
+  const weeks = Math.round((cw - gw) / 0.5);
+
+  state.profile = { currentWeight: cw, goalWeight: gw, height: h, age, sex, activity: act, diet, tdee, target, deficit, startDate: new Date().toISOString() };
+  save();
+
+  document.getElementById('res-tdee').textContent = tdee;
+  document.getElementById('res-target').textContent = target;
+  document.getElementById('res-deficit').textContent = deficit;
+  document.getElementById('res-weeks').textContent = weeks;
+  document.getElementById('setup-result').classList.remove('hidden');
+  document.getElementById('setup-alert').innerHTML =
+    `🎯 Your target is <strong>${target} cal/day</strong>. At a 500-cal deficit you'll lose ~1 lb/week and reach ${gw} lbs in about <strong>${weeks} weeks</strong>. Head to Meal Plan →`;
+}
+if (state.profile) {
+  const p = state.profile;
+  setTimeout(() => {
+    document.getElementById('currentWeight').value = p.currentWeight;
+    document.getElementById('goalWeight').value = p.goalWeight;
+    document.getElementById('height-ft').value = Math.floor(p.height / 12);
+    document.getElementById('height-in').value = p.height % 12;
+    document.getElementById('age').value = p.age;
+    document.getElementById('sex').value = p.sex;
+    document.getElementById('activity').value = p.activity;
+    if (document.getElementById('diet-pref') && p.diet) document.getElementById('diet-pref').value = p.diet;
+    saveSetup();
+  }, 50);
+}
+
+// ═══════════════════════════════ AUTO-GENERATE ═══════════════════════════════
+function generatePlan() {
+  if (!state.profile) { showPage('setup'); return; }
+
+  const target = state.profile.target;
+  const diet   = state.profile.diet || 'any';
+
+  function eligible(food) {
+    if (diet === 'high-protein') return food.pro >= 8 || food.cal < 120;
+    if (diet === 'low-carb')     return food.carb <= 20;
+    if (diet === 'vegetarian')   return food.tags.includes('vegetarian') || food.tags.includes('vegan');
+    return true;
+  }
+
+  // Fill a meal slot with items that stay within the calorie budget.
+  // Never adds an item that would push the slot over budget.
+  // usedIds prevents the same food appearing twice across the whole plan.
+  function fillSlot(mealType, budget, usedIds, maxItems) {
+    let pool = FOODS.filter(f => f.meal === mealType && eligible(f));
+    if (!pool.length) pool = FOODS.filter(f => f.meal === mealType);
+
+    const picked = [];
+    let spent = 0;
+
+    while (picked.length < maxItems) {
+      const remaining = budget - spent;
+      if (remaining < 60) break;
+
+      // Only consider items that fit within what's left (no going over)
+      const available = pool.filter(f =>
+        !usedIds.has(f.id) &&
+        !picked.find(p => p.id === f.id) &&
+        f.cal <= remaining
+      );
+      if (!available.length) break;
+
+      // Score: prefer items that use up remaining budget well, bonus for protein
+      available.sort((a, b) => {
+        const sA = -Math.abs(a.cal - remaining) + a.pro * 2;
+        const sB = -Math.abs(b.cal - remaining) + b.pro * 2;
+        return sB - sA;
+      });
+
+      const top = available.slice(0, 3);
+      const choice = top[Math.floor(Math.random() * top.length)];
+      picked.push(choice);
+      usedIds.add(choice.id);
+      spent += choice.cal;
+    }
+
+    return picked;
+  }
+
+  // Budget split: 25% breakfast, 35% lunch, 30% dinner, 10% snacks
+  const budgets = {
+    breakfast: Math.round(target * 0.25),
+    lunch:     Math.round(target * 0.35),
+    dinner:    Math.round(target * 0.30),
+    snack:     target - Math.round(target * 0.25) - Math.round(target * 0.35) - Math.round(target * 0.30),
+  };
+
+  const usedIds = new Set();
+  const bfItems = fillSlot('breakfast', budgets.breakfast, usedIds, 2);
+  const luItems = fillSlot('lunch',     budgets.lunch,     usedIds, 2);
+  const diItems = fillSlot('dinner',    budgets.dinner,    usedIds, 2);
+  const snItems = fillSlot('snack',     budgets.snack,     usedIds, 3);
+
+  state.plan = [
+    ...bfItems.map(f => ({ ...f, _slot: 'breakfast' })),
+    ...luItems.map(f => ({ ...f, _slot: 'lunch'     })),
+    ...diItems.map(f => ({ ...f, _slot: 'dinner'    })),
+    ...snItems.map(f => ({ ...f, _slot: 'snack'     })),
+  ];
+
+  save();
+  renderPlan();
+}
+
+// ═══════════════════════════════ RENDER PLAN ═══════════════════════════════
+const MEAL_META = {
+  breakfast: { label: "Breakfast",     icon: "🌅" },
+  lunch:     { label: "Lunch",         icon: "☀️" },
+  dinner:    { label: "Dinner",        icon: "🌙" },
+  snack:     { label: "Snacks",        icon: "🍎" },
+};
+
+function renderPlan() {
+  document.getElementById('plan-date').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('strip-target').textContent = state.profile?.target || '—';
+
+  const warn = document.getElementById('no-profile-warn');
+  if (!state.profile) { warn.classList.remove('hidden'); } else { warn.classList.add('hidden'); }
+
+  if (!state.plan.length) {
+    document.getElementById('gen-plan-container').innerHTML = `
+      <div class="card" style="text-align:center;padding:48px 24px">
+        <div style="font-size:48px;margin-bottom:12px">🛒</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:8px">No plan yet</div>
+        <div class="text-muted text-sm" style="margin-bottom:24px">Hit the button above and we'll build your full day of meals from Meijer.</div>
+        <button class="btn btn-generate" onclick="generatePlan()">✨ Generate My Plan</button>
+      </div>`;
+    updateMacroStrip();
+    return;
+  }
+
+  // Group by slot
+  const grouped = {};
+  state.plan.forEach(f => {
+    if (!grouped[f._slot]) grouped[f._slot] = [];
+    grouped[f._slot].push(f);
+  });
+
+  const order = ['breakfast','lunch','dinner','snack'];
+  let html = '<div class="gen-plan">';
+  order.forEach(slot => {
+    const items = grouped[slot];
+    if (!items || !items.length) return;
+    const meta = MEAL_META[slot];
+    const slotCals = items.reduce((s,f)=>s+f.cal,0);
+    html += `<div class="meal-block">
+      <div class="meal-block-header">
+        <div class="meal-block-icon">${meta.icon}</div>
+        <div class="meal-block-title">${meta.label}</div>
+        <div class="meal-block-cals">🔥 ${slotCals} cal</div>
+      </div>`;
+    items.forEach((f, i) => {
+      html += `<div class="meal-item">
+        <div class="meal-item-emoji">${f.emoji}</div>
+        <div class="meal-item-body">
+          <div class="meal-item-name">${f.name}</div>
+          <div class="meal-item-brand">${f.brand}</div>
+          <div class="meal-item-location">📍 ${f.aisle}</div>
+          <div class="macro-row">
+            <span class="mpill mpill-cal">🔥 ${f.cal} cal</span>
+            <span class="mpill mpill-pro">💪 ${f.pro}g protein</span>
+            <span class="mpill mpill-carb">🌾 ${f.carb}g carbs</span>
+            <span class="mpill mpill-fat">🫧 ${f.fat}g fat</span>
+          </div>
+          <div class="meal-item-prep">⏱ ${f.prep}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button class="swap-btn" onclick="swapItem('${slot}', ${i})">🔄 Swap</button>
+            ${slot === 'lunch'   ? `<button class="swap-btn move-btn" onclick="moveItem('lunch','dinner',${i})">🌙 Move to Dinner</button>` : ''}
+            ${slot === 'dinner'  ? `<button class="swap-btn move-btn" onclick="moveItem('dinner','lunch',${i})">☀️ Move to Lunch</button>` : ''}
+            ${slot === 'breakfast' ? `<button class="swap-btn move-btn" onclick="moveItem('breakfast','lunch',${i})">☀️ Move to Lunch</button>` : ''}
+            ${slot === 'snack'   ? `<button class="swap-btn move-btn" onclick="moveItem('snack','lunch',${i})">☀️ Move to Lunch</button><button class="swap-btn move-btn" onclick="moveItem('snack','dinner',${i})">🌙 Move to Dinner</button>` : ''}
+          </div>
+        </div>
+        <div class="meal-item-price">~$${f.price.toFixed(2)}</div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Regenerate row
+  html += `<div style="text-align:center;margin-top:8px;margin-bottom:4px">
+    <button class="btn btn-outline" onclick="generatePlan()">🎲 Regenerate entire plan</button>
+  </div>`;
+
+  document.getElementById('gen-plan-container').innerHTML = html;
+  updateMacroStrip();
+  renderGrocery();
+}
+
+function swapItem(slot, idx) {
+  const current = state.plan.filter(f => f._slot === slot)[idx];
+  const pool = FOODS.filter(f =>
+    f.meal === slot &&
+    f.id !== current.id &&
+    !state.plan.find(p => p.id === f.id)
+  );
+  if (!pool.length) { alert("No more options to swap to!"); return; }
+  const next = pool[Math.floor(Math.random() * pool.length)];
+  // find index in full plan array
+  const planIdx = state.plan.findIndex(f => f._slot === slot && f.id === current.id);
+  if (planIdx !== -1) state.plan[planIdx] = { ...next, _slot: slot };
+  save();
+  renderPlan();
+}
+
+function moveItem(fromSlot, toSlot, idx) {
+  const slotItems = state.plan.filter(f => f._slot === fromSlot);
+  const item = slotItems[idx];
+  if (!item) return;
+  const planIdx = state.plan.findIndex(f => f._slot === fromSlot && f.id === item.id);
+  if (planIdx !== -1) state.plan[planIdx]._slot = toSlot;
+  save();
+  renderPlan();
+}
+
+function clearPlan() {
+  if (!confirm("Clear today's meal plan?")) return;
+  state.plan = [];
+  save();
+  renderPlan();
+}
+
+function updateMacroStrip() {
+  const all = state.plan;
+  const cal  = all.reduce((s,f)=>s+f.cal,0);
+  const pro  = all.reduce((s,f)=>s+f.pro,0);
+  const carb = all.reduce((s,f)=>s+f.carb,0);
+  const fat  = all.reduce((s,f)=>s+f.fat,0);
+  const target = state.profile?.target || 1800;
+
+  // Macro targets: 30% protein, 45% carbs, 25% fat (by calories)
+  const proTarget  = Math.round(target * 0.30 / 4);
+  const carbTarget = Math.round(target * 0.45 / 4);
+  const fatTarget  = Math.round(target * 0.25 / 9);
+
+  document.getElementById('strip-cals').textContent    = cal;
+  document.getElementById('strip-target').textContent  = target;
+  document.getElementById('strip-protein').textContent = pro + 'g';
+  document.getElementById('strip-carbs').textContent   = carb + 'g';
+  document.getElementById('strip-fat').textContent     = fat + 'g';
+  document.getElementById('strip-pro-target').textContent  = proTarget + 'g';
+  document.getElementById('strip-carb-target').textContent = carbTarget + 'g';
+  document.getElementById('strip-fat-target').textContent  = fatTarget + 'g';
+
+  const pct = (v, max) => Math.min(100, Math.round(v / max * 100)) + '%';
+  const barCal = document.getElementById('bar-cal');
+  barCal.style.width = pct(cal, target);
+  barCal.className   = 'progress-bar' + (cal > target ? ' over' : cal > target * 0.9 ? ' warn' : '');
+
+  const barPro = document.getElementById('bar-pro');
+  barPro.style.width = pct(pro, proTarget);
+  barPro.className   = 'progress-bar' + (pro > proTarget ? ' over' : '');
+
+  const barCarb = document.getElementById('bar-carb');
+  barCarb.style.width = pct(carb, carbTarget);
+  barCarb.className   = 'progress-bar' + (carb > carbTarget ? ' over' : '');
+
+  const barFat = document.getElementById('bar-fat');
+  barFat.style.width = pct(fat, fatTarget);
+  barFat.className   = 'progress-bar' + (fat > fatTarget ? ' over' : '');
+  // restore non-cal bar colors (the 'over' class sets red, so only apply when not over)
+  if (pro  <= proTarget)  barPro.style.background  = 'var(--blue)';
+  if (carb <= carbTarget) barCarb.style.background = 'var(--yellow)';
+  if (fat  <= fatTarget)  barFat.style.background  = '#a855f7';
+
+  const alertEl   = document.getElementById('calorie-alert');
+  const remaining = target - cal;
+  if (!all.length) { alertEl.innerHTML = ''; return; }
+  if (cal > target)
+    alertEl.innerHTML = `<div class="alert alert-red">⚠️ ${cal - target} cal over target — try swapping for a lower-calorie item.</div>`;
+  else if (remaining <= 100)
+    alertEl.innerHTML = `<div class="alert alert-green">✅ Right on target! Only ${remaining} cal remaining.</div>`;
+  else
+    alertEl.innerHTML = `<div class="alert alert-green">👍 ${remaining} cal under your target — right where we want to be.</div>`;
+}
+
+// ═══════════════════════════════ GROCERY LIST ═══════════════════════════════
+const AISLE_ORDER = [
+  "Produce Section",
+  "Dairy Aisle — Yogurt Section",
+  "Dairy Aisle — Cheese Section",
+  "Dairy Aisle — Egg Section",
+  "Deli Counter",
+  "Deli / Refrigerated Snack Section",
+  "Deli / Cheese Aisle",
+  "Frozen Foods — Frozen Meals",
+  "Frozen Foods — Frozen Burritos",
+  "Frozen Foods — Frozen Vegetables / Meals",
+  "Canned Goods Aisle — Soup Section",
+  "Canned Goods Aisle — Tuna Section",
+  "Canned Goods Aisle",
+  "Granola Bar / Snack Bar Aisle",
+  "Cereal & Breakfast Aisle",
+  "Cereal Aisle + Dairy Aisle",
+  "Health & Nutrition Aisle",
+  "Snack Aisle",
+  "Nuts & Snacks Aisle",
+  "Pasta Aisle",
+  "Rice Aisle + Canned Goods",
+  "International Foods Aisle + Canned Beans",
+  "Soup Aisle + Cracker Aisle",
+  "Produce + Peanut Butter Aisle",
+  "Produce Section + Canned Goods",
+];
+const AISLE_ICONS = {
+  "Produce": "🥦", "Dairy": "🥛", "Deli": "🧀", "Frozen": "❄️",
+  "Canned": "🥫", "Granola": "🍫", "Cereal": "🥣", "Health": "💊",
+  "Snack": "🍿", "Nuts": "🌰", "Pasta": "🍝", "Rice": "🌾",
+  "International": "🌍", "Soup": "🍲", "Produce + Peanut": "🥜",
+};
+function aisleIcon(aisle) {
+  for (const [k, v] of Object.entries(AISLE_ICONS)) if (aisle.startsWith(k)) return v;
+  return "🛒";
+}
+
+function renderGrocery() {
+  const container = document.getElementById('grocery-container');
+  const noGrocery = document.getElementById('no-grocery');
+  if (!state.plan.length) { noGrocery.classList.remove('hidden'); container.innerHTML = ''; return; }
+  noGrocery.classList.add('hidden');
+
+  // Group by aisle
+  const byAisle = {};
+  state.plan.forEach(f => {
+    const a = f.aisle;
+    if (!byAisle[a]) byAisle[a] = [];
+    if (!byAisle[a].find(x => x.id === f.id)) byAisle[a].push(f);
+  });
+
+  // Sort aisles
+  const sorted = Object.keys(byAisle).sort((a, b) => {
+    const ai = AISLE_ORDER.indexOf(a), bi = AISLE_ORDER.indexOf(b);
+    if (ai === -1 && bi === -1) return 0;
+    if (ai === -1) return 1;
+    if (bi === -1) return -1;
+    return ai - bi;
+  });
+
+  const totalCost = state.plan.reduce((s,f) => s + f.price, 0);
+
+  let html = `<div class="total-cost-bar">
+    <div><div class="total-cost-label">Estimated Daily Food Cost</div><div class="total-cost-note">Prices approximate — may vary by location</div></div>
+    <div class="total-cost-val">$${totalCost.toFixed(2)}</div>
+  </div>`;
+
+  sorted.forEach(aisle => {
+    const items = byAisle[aisle];
+    html += `<div class="grocery-aisle">
+      <div class="aisle-header">
+        <div class="aisle-icon">${aisleIcon(aisle)}</div>
+        <div class="aisle-name">${aisle}</div>
+        <div class="aisle-num">${items.length} item${items.length !== 1 ? 's' : ''}</div>
+      </div>`;
+    items.forEach(f => {
+      const key = 'g' + f.id;
+      const checked = state.checkedGrocery[key];
+      html += `<div class="g-item">
+        <input type="checkbox" class="g-check" ${checked?'checked':''} onchange="toggleGrocery('${key}',this.checked,this)">
+        <div class="g-emoji">${f.emoji}</div>
+        <div class="g-info">
+          <div class="g-name ${checked?'checked':''}" id="gn-${key}">${f.name}</div>
+          <div class="g-brand">${f.brand}</div>
+        </div>
+        <div class="g-price">~$${f.price.toFixed(2)}</div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleGrocery(key, checked, el) {
+  state.checkedGrocery[key] = checked;
+  save();
+  const nameEl = document.getElementById('gn-' + key);
+  if (nameEl) nameEl.className = 'g-name ' + (checked ? 'checked' : '');
+}
+
+// ═══════════════════════════════ PROGRESS ═══════════════════════════════
+function logWeight() {
+  const val = +document.getElementById('log-weight').value;
+  if (!val) return;
+  state.weights.push({ date: new Date().toISOString(), weight: val });
+  save();
+  document.getElementById('log-weight').value = '';
+  renderProgress();
+}
+
+function renderProgress() {
+  const p = state.profile;
+  const latest = state.weights.length ? state.weights[state.weights.length-1].weight : p?.currentWeight;
+  document.getElementById('prog-current').textContent = latest ? latest + ' lbs' : '—';
+  document.getElementById('prog-goal').textContent    = p ? p.goalWeight + ' lbs' : '—';
+  document.getElementById('prog-lost').textContent    = (p && latest) ? (+(latest) - p.goalWeight).toFixed(1) : '—';
+  document.getElementById('prog-days').textContent    = p ? Math.floor((Date.now() - new Date(p.startDate)) / 86400000) : '—';
+
+  const log = document.getElementById('weight-log');
+  if (!state.weights.length) { log.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)">No entries yet — log your first weight above!</div>'; return; }
+
+  log.innerHTML = [...state.weights].reverse().map((e, i, arr) => {
+    const prev = arr[i+1];
+    const delta = prev ? (e.weight - prev.weight).toFixed(1) : null;
+    const dHtml = delta !== null
+      ? `<span class="weight-delta ${+delta<0?'loss':'gain'}">${+delta<0?'▼':'▲'} ${Math.abs(delta)} lbs</span>`
+      : '';
+    return `<div class="weight-entry">
+      <div class="weight-date">${new Date(e.date).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+      <div class="weight-val">${e.weight} lbs</div>
+      ${dHtml}
+    </div>`;
+  }).join('');
+}
+
+// ─── Init ───────────────────────────────────────────────────────────────────
+renderPlan();
+renderProgress();
+
+// ─── PWA: Service Worker ─────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ─── PWA: Install Banner ─────────────────────────────────────────────────────
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  if (!localStorage.getItem('nocook_install_dismissed')) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice;
+  if (outcome === 'accepted') installPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('nocook_install_dismissed', '1');
+}
+
+// Hide banner once already installed
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+</script>
+</body>
+</html>
